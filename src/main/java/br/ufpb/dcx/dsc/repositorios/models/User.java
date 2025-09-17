@@ -1,11 +1,21 @@
 package br.ufpb.dcx.dsc.repositorios.models;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
 import java.util.Collection;
+import java.util.List;
 
 @Entity
 @Table(name = "tb_user")
-public class User {
+@Getter
+@Setter
+public class User implements UserDetails {
+
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "user_id")
@@ -14,8 +24,14 @@ public class User {
     @Column(name = "nome")
     private String nome;
 
-    @Column(name = "email")
+    @Column(name = "email", unique = true) // Email deve ser único
     private String email;
+
+    @Column(name = "password")
+    private String password; // <-- CAMPO ESSENCIAL PARA SENHA
+
+    @Column(name = "role")
+    private String role; // <-- CAMPO ESSENCIAL PARA PERMISSÃO
 
     @OneToOne
     @JoinColumn(name = "photo_id")
@@ -23,47 +39,41 @@ public class User {
 
     @ManyToMany
     @JoinTable(name = "org_user",
-    joinColumns = @JoinColumn(name = "user_id"),
-    inverseJoinColumns = @JoinColumn(name = "org_id"))
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "org_id"))
     private Collection<Organizacao> organizacaos;
 
-    public Long getUserId() {
-        return userId;
+    // MÉTODOS DA INTERFACE UserDetails IMPLEMENTADOS ABAIXO
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        // Retorna a permissão do usuário
+        return List.of(new SimpleGrantedAuthority(this.role));
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    @Override
+    public String getUsername() {
+        // O Spring usará o email como "username" para login
+        return this.email;
     }
 
-    public String getNome() {
-        return nome;
+    @Override
+    public boolean isAccountNonExpired() {
+        return true; // Conta nunca expira
     }
 
-    public void setNome(String nome) {
-        this.nome = nome;
+    @Override
+    public boolean isAccountNonLocked() {
+        return true; // Conta nunca é bloqueada
     }
 
-    public String getEmail() {
-        return email;
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true; // Credenciais nunca expiram
     }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public Photo getPhoto() {
-        return photo;
-    }
-
-    public void setPhoto(Photo photo) {
-        this.photo = photo;
-    }
-
-    public Collection<Organizacao> getOrganizacaos() {
-        return organizacaos;
-    }
-
-    public void setOrganizacaos(Collection<Organizacao> organizacaos) {
-        this.organizacaos = organizacaos;
+    @Override
+    public boolean isEnabled() {
+        return true; // Conta está sempre habilitada
     }
 }
